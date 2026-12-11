@@ -1,0 +1,31 @@
+{
+  "name": "slimemu-action",
+  "version": "1.0.0",
+  "description": "Official GitHub Action for SlimEmu — fast ~2s snapshot Android emulator for CI and parallel test sharding",
+  "private": true,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mrmike/slimemu-action.git"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "esbuild src/run.ts src/setup.ts src/start.ts src/start-post.ts --bundle --minify --platform=node --target=node20 --format=cjs --outdir=dist",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@actions/artifact": "^2.3.2",
+    "@actions/cache": "^4.0.3",
+    "@actions/core": "^1.11.1",
+    "@actions/exec": "^1.1.1",
+    "@actions/io": "^1.1.3",
+    "@actions/tool-cache": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.2",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

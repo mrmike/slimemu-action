@@ -1,0 +1,97 @@
+name: 'Setup SlimEmu'
+description: 'Install slim-emu, prepare KVM/runtime dependencies, cache & pull an Android image bundle, and optionally prewarm & cache a golden snapshot.'
+author: 'SlimEmu Contributors'
+
+inputs:
+  version:
+    description: 'SlimEmu CLI release tag to install (e.g. v0.1.1 or latest).'
+    required: false
+    default: 'latest'
+  image:
+    description: 'Optional SlimEmu image tag to pull and cache (e.g. android-36). Leave empty to only install the CLI.'
+    required: false
+    default: ''
+  arch:
+    description: 'Target guest architecture (arm64 or x86_64). Defaults to host architecture.'
+    required: false
+    default: ''
+  image-source:
+    description: 'Built-in image registry source (r2 or github).'
+    required: false
+    default: 'r2'
+  registry:
+    description: 'Custom image registry base URL or local file:// mirror (overrides image-source).'
+    required: false
+    default: ''
+  image-sha256:
+    description: 'Optional pinned 64-hex SHA-256 digest of the .tar.zst image archive.'
+    required: false
+    default: ''
+  public-key:
+    description: 'Optional base64-encoded 32-byte Ed25519 public key override for image verification.'
+    required: false
+    default: ''
+  insecure-skip-verify:
+    description: 'Skip Ed25519 signature verification when pulling custom unsigned images.'
+    required: false
+    default: 'false'
+  cache-image:
+    description: 'Cache downloaded image bundle in GitHub Actions cache.'
+    required: false
+    default: 'true'
+  prewarm:
+    description: 'Prewarm a local golden snapshot after pulling the image.'
+    required: false
+    default: 'false'
+  cache-snapshot:
+    description: 'Restore and save the golden snapshot in GitHub Actions cache when prewarm is true.'
+    required: false
+    default: 'true'
+  cache-key-prefix:
+    description: 'Prefix for GitHub Actions cache keys.'
+    required: false
+    default: 'slim-emu'
+  ram:
+    description: 'Guest RAM in MiB for prewarmed snapshot (defaults to bundle manifest or 768).'
+    required: false
+    default: ''
+  cpus:
+    description: 'Number of vCPUs for prewarmed snapshot.'
+    required: false
+    default: '2'
+  display:
+    description: 'Virtual display geometry (WxH@DPI) for prewarmed snapshot.'
+    required: false
+    default: ''
+  offline:
+    description: 'Prewarm an --offline golden snapshot.'
+    required: false
+    default: 'true'
+  enable-kvm:
+    description: 'On Linux, ensure /dev/kvm is readable and writable by the runner user.'
+    required: false
+    default: 'true'
+  install-deps:
+    description: 'On Linux, ensure runtime dependencies (zstd, qemu-img) are installed.'
+    required: false
+    default: 'true'
+  token:
+    description: 'GitHub token used to download SlimEmu releases without rate limits.'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: 'Installed slim-emu version.'
+  cache-dir:
+    description: 'Resolved SlimEmu cache directory.'
+  backend:
+    description: 'Detected VMM backend (crosvm or vz).'
+  image-cache-hit:
+    description: 'true if the image bundle was restored from GitHub Actions cache.'
+  snapshot-cache-hit:
+    description: 'true if the golden snapshot was restored from GitHub Actions cache.'
+
+runs:
+  using: 'node20'
+  main: 'dist/setup.js'

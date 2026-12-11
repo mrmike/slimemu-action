@@ -1,0 +1,34 @@
+name: KVM Integration Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      slimemu_version:
+        description: 'SlimEmu release tag to test'
+        required: false
+        default: 'v0.1.1'
+
+jobs:
+  kvm-smoke:
+    name: Ubuntu 24.04 KVM (Snapshot + 2 Parallel Shards)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run 2 parallel Android 16 shards
+        uses: ./
+        with:
+          version: ${{ inputs.slimemu_version || 'v0.1.1' }}
+          image: android-36
+          instances: 2
+          shard-mode: parallel
+          ram: 1024
+          offline: true
+          use-snapshot: true
+          cache-image: true
+          cache-snapshot: true
+          upload-logs: always
+          script: |
+            echo "Shard $SLIM_EMU_SHARD_INDEX/$SLIM_EMU_SHARD_TOTAL on $ANDROID_SERIAL"
+            adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed
+            adb -s "$ANDROID_SERIAL" shell getprop ro.build.version.sdk
