@@ -1,6 +1,10 @@
 # SlimEmu GitHub Action
 
-Run fast (~2s snapshot restore), headless Android emulators in GitHub Actions with automatic KVM setup, two-tier image & golden snapshot caching, and parallel test sharding.
+Run fast (~2s snapshot restore), headless Android emulators in GitHub Actions with automatic KVM & `vhost-vsock` setup, two-tier image & golden snapshot caching, and parallel test sharding.
+
+## Linux Runner Requirements
+
+On Linux KVM runners (`ubuntu-24.04`, self-hosted KVM runners), `crosvm` requires read/write access to both `/dev/kvm` and `/dev/vhost-vsock` (used for ADB `:5555` and agent `:7000` vsock bridges). When `enable-kvm: true` (the default), the action automatically loads `vhost_vsock` if needed and configures read/write access to both `/dev/kvm` and `/dev/vhost-vsock`.
 
 ## Quick Start (Single Emulator + Snapshot Cache)
 
