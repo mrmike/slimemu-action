@@ -22,6 +22,7 @@ export interface DoctorReport {
   arch: string;
   default_backend: string;
   kvm_available: boolean;
+  vhost_vsock_available?: boolean;
   crosvm_path?: string;
   vz_helper_path?: string;
   adb_path?: string;
