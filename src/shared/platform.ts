@@ -112,38 +112,79 @@ export function getSlimEmuCacheDir(): string {
   return path.join(xdg, 'slim-emu');
 }
 
-export async function ensureKvmAccess(): Promise<void> {
-  if (os.platform() !== 'linux') return;
-
-  if (!fs.existsSync('/dev/kvm')) {
-    core.warning(
-      '/dev/kvm does not exist on this runner. Hardware virtualization (KVM) is required for SlimEmu on Linux.',
+async function ensureDeviceAccess(options: {
+  devicePath: string;
+  udevRuleFile: string;
+  udevRule: string;
+  udevNameMatch: string;
+  modprobeModule?: string;
+  missingWarning: string;
+}): Promise<void> {
+  if (!fs.existsSync(options.devicePath) && options.modprobeModule) {
+    core.info(
+      `${options.devicePath} not found; loading kernel module ${options.modprobeModule}...`,
     );
+    await exec.exec('sudo', ['modprobe', options.modprobeModule], {
+      ignoreReturnCode: true,
+    });
+  }
+
+  if (!fs.existsSync(options.devicePath)) {
+    core.warning(options.missingWarning);
     return;
   }
 
   try {
-    fs.accessSync('/dev/kvm', fs.constants.R_OK | fs.constants.W_OK);
-    core.info('/dev/kvm is already readable and writable.');
+    fs.accessSync(options.devicePath, fs.constants.R_OK | fs.constants.W_OK);
+    core.info(`${options.devicePath} is already readable and writable.`);
     return;
   } catch {
-    core.info('Granting current runner user read/write access to /dev/kvm...');
+    core.info(
+      `Granting current runner user read/write access to ${options.devicePath}...`,
+    );
   }
 
-  const rule =
-    'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"\n';
-  await exec.exec('sudo', ['tee', '/etc/udev/rules.d/99-kvm4all.rules'], {
-    input: Buffer.from(rule),
+  await exec.exec('sudo', ['tee', options.udevRuleFile], {
+    input: Buffer.from(options.udevRule),
     silent: true,
   });
   await exec.exec('sudo', ['udevadm', 'control', '--reload-rules'], {
     ignoreReturnCode: true,
   });
-  await exec.exec('sudo', ['udevadm', 'trigger', '--name-match=kvm'], {
+  await exec.exec(
+    'sudo',
+    ['udevadm', 'trigger', `--name-match=${options.udevNameMatch}`],
+    {
+      ignoreReturnCode: true,
+    },
+  );
+  await exec.exec('sudo', ['chmod', '0666', options.devicePath], {
     ignoreReturnCode: true,
   });
-  await exec.exec('sudo', ['chmod', '0666', '/dev/kvm'], {
-    ignoreReturnCode: true,
+}
+
+export async function ensureKvmAccess(): Promise<void> {
+  if (os.platform() !== 'linux') return;
+
+  await ensureDeviceAccess({
+    devicePath: '/dev/kvm',
+    udevRuleFile: '/etc/udev/rules.d/99-kvm4all.rules',
+    udevRule:
+      'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"\n',
+    udevNameMatch: 'kvm',
+    missingWarning:
+      '/dev/kvm does not exist on this runner. Hardware virtualization (KVM) is required for SlimEmu on Linux.',
+  });
+
+  await ensureDeviceAccess({
+    devicePath: '/dev/vhost-vsock',
+    udevRuleFile: '/etc/udev/rules.d/99-vhost-vsock4all.rules',
+    udevRule:
+      'KERNEL=="vhost-vsock", GROUP="kvm", MODE="0666", OPTIONS+="static_node=vhost-vsock"\n',
+    udevNameMatch: 'vhost-vsock',
+    modprobeModule: 'vhost_vsock',
+    missingWarning:
+      '/dev/vhost-vsock does not exist on this runner. VirtIO-vsock (vhost_vsock) is required for SlimEmu ADB and agent communication on Linux.',
   });
 }
 

@@ -50,8 +50,12 @@ export async function prepareEnvironment(
   const doctor = await runDoctor();
   const backend = doctor?.default_backend ?? (platform.os === 'darwin' ? 'vz' : 'crosvm');
   if (doctor) {
+    const vsockPart =
+      typeof doctor.vhost_vsock_available === 'boolean'
+        ? `, vhost_vsock=${doctor.vhost_vsock_available}`
+        : '';
     core.info(
-      `Host diagnostics: os=${doctor.os}/${doctor.arch}, backend=${doctor.default_backend}, kvm=${doctor.kvm_available}, crosvm=${doctor.crosvm_path ?? 'missing'}, adb=${doctor.adb_path ?? 'missing'}`,
+      `Host diagnostics: os=${doctor.os}/${doctor.arch}, backend=${doctor.default_backend}, kvm=${doctor.kvm_available}${vsockPart}, crosvm=${doctor.crosvm_path ?? 'missing'}, adb=${doctor.adb_path ?? 'missing'}`,
     );
   }
 
