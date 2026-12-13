@@ -91,7 +91,7 @@ inputs:
     required: false
     default: '60'
   enable-kvm:
-    description: 'On Linux, ensure /dev/kvm is readable and writable by the runner user.'
+    description: 'On Linux, ensure /dev/kvm and /dev/vhost-vsock (loading vhost_vsock if needed) are readable and writable by the runner user.'
     required: false
     default: 'true'
   install-deps:
